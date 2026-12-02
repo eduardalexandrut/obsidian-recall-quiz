@@ -1,8 +1,169 @@
-/*
+/* Recall Quiz. Uses Obsidian theme variables so it follows light, dark and custom themes. */
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+/* ---------- Card ---------- */
 
-If your plugin does not need CSS, delete this file.
+.rq-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	outline: none;
+}
 
-*/
+.rq-topics {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+}
+
+.rq-topic {
+	padding: 2px var(--size-4-2);
+	border-radius: var(--radius-l);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.rq-question {
+	margin: 0;
+	line-height: var(--line-height-tight);
+}
+
+/* ---------- Options ---------- */
+
+.rq-options {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rq-options li {
+	margin: 0;
+	padding: 0;
+}
+
+.rq-option {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--size-4-3);
+	width: 100%;
+	height: auto;
+	min-height: 44px; /* comfortable touch target on mobile */
+	padding: var(--size-4-2) var(--size-4-3);
+	text-align: left;
+	white-space: normal;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	box-shadow: none;
+	cursor: pointer;
+	transition: border-color 0.1s ease, background-color 0.1s ease;
+}
+
+.rq-option:hover {
+	border-color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+
+.rq-option:focus-visible {
+	border-color: var(--interactive-accent);
+	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.rq-option-label {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.6em;
+	height: 1.6em;
+	border-radius: 50%;
+	background: var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
+.rq-option-text {
+	flex: 1 1 auto;
+	padding-top: 1px;
+}
+
+/* After answering: lock the options and colour the result. */
+.rq-answered .rq-option {
+	pointer-events: none;
+	cursor: default;
+}
+
+.rq-option.rq-correct {
+	border-color: rgb(var(--color-green-rgb));
+	background: rgba(var(--color-green-rgb), 0.15);
+}
+
+.rq-option.rq-correct .rq-option-label {
+	background: rgb(var(--color-green-rgb));
+	color: var(--background-primary);
+}
+
+.rq-option.rq-wrong {
+	border-color: rgb(var(--color-red-rgb));
+	background: rgba(var(--color-red-rgb), 0.15);
+}
+
+.rq-option.rq-wrong .rq-option-label {
+	background: rgb(var(--color-red-rgb));
+	color: var(--background-primary);
+}
+
+/* ---------- Feedback ---------- */
+
+.rq-feedback {
+	padding: var(--size-4-3);
+	border-left: 3px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+}
+
+.rq-feedback-correct {
+	border-left-color: rgb(var(--color-green-rgb));
+}
+
+.rq-feedback-wrong {
+	border-left-color: rgb(var(--color-red-rgb));
+}
+
+.rq-verdict {
+	font-weight: var(--font-semibold);
+}
+
+.rq-explanation {
+	margin-top: var(--size-2-2);
+	color: var(--text-muted);
+}
+
+/* ---------- Create form ---------- */
+
+.rq-modal .rq-wide {
+	width: 100%;
+}
+
+.rq-option-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.rq-option-row .rq-option-input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rq-option {
+		transition: none;
+	}
+}

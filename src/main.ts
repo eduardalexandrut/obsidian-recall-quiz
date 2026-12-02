@@ -1,134 +1,131 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
+import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { createCard, validateCard } from "./core/card";
+import { CardRepository } from "./vault/cardRepository";
+import { AnswerModal } from "./ui/answerModal";
+import { CardModal } from "./ui/cardModal";
 
-// Remember to rename these classes and interfaces!
+interface RecallQuizSettings {
+	folder: string;
+	creator: string;
+}
 
-/**
- * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
- */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
+const DEFAULT_SETTINGS: RecallQuizSettings = {
+	folder: "questions",
+	creator: "",
+};
 
-	/**
-	 * Called when the plugin is enabled. Register commands, views and
-	 * event handlers here, so Obsidian can remove them when the plugin
-	 * is disabled.
-	 */
-	async onload() {
+export default class RecallQuizPlugin extends Plugin {
+	settings: RecallQuizSettings = { ...DEFAULT_SETTINGS };
+	repo!: CardRepository;
+
+	async onload(): Promise<void> {
 		await this.loadSettings();
+		this.repo = new CardRepository(this.app, () => this.settings.folder);
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
+		this.addRibbonIcon("file-plus", "Create card", () => this.openCreateModal());
+
+		this.addCommand({
+			id: "create-card",
+			name: "Create card",
+			callback: () => this.openCreateModal(),
 		});
 
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
 		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
+			id: "answer-current-card",
+			name: "Answer the card in the current note",
 			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
+				const file = this.app.workspace.getActiveFile();
+				if (!file || file.extension !== "md") return false;
+				if (!checking) {
+					const result = this.repo.read(file);
+					if (result.ok) new AnswerModal(this.app, result.card).open();
+					else new Notice("This note is not a valid card: " + result.error);
 				}
-				return false;
+				return true;
 			},
 		});
 
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
+		this.addCommand({
+			id: "answer-random-card",
+			name: "Answer a random card",
+			callback: () => {
+				const entries = this.repo.list();
+				const valid = entries.flatMap((e) => (e.result.ok ? [e.result.card] : []));
+				const invalid = entries.length - valid.length;
+				if (invalid > 0) new Notice(invalid + " note(s) in the cards folder are not valid cards.");
+				if (valid.length === 0) {
+					new Notice("No cards found in \"" + this.settings.folder + "\".");
+					return;
+				}
+				const card = valid[Math.floor(Math.random() * valid.length)];
+				new AnswerModal(this.app, card).open();
+			},
 		});
 
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
-		);
+		this.addSettingTab(new RecallQuizSettingTab(this.app, this));
 	}
 
-	/**
-	 * Called when the plugin is disabled. Anything registered with the
-	 * `register*` helpers is cleaned up automatically.
-	 */
-	onunload() {}
-
-	/**
-	 * Loads the saved settings, filling in a default for every value that
-	 * has not been saved yet.
-	 */
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
-		);
+	private openCreateModal(): void {
+		new CardModal(this.app, async (values) => {
+			const card = createCard({ ...values, creator: this.settings.creator });
+			const errors = validateCard(card);
+			if (errors.length > 0) {
+				new Notice(errors.join("\n"));
+				return false;
+			}
+			try {
+				const file = await this.repo.create(card);
+				new Notice("Card saved: " + file.path);
+				return true;
+			} catch (e) {
+				new Notice("Could not save the card: " + (e instanceof Error ? e.message : String(e)));
+				return false;
+			}
+		}).open();
 	}
 
-	/** Saves the current settings to the plugin's `data.json`. */
-	async saveSettings() {
+	async loadSettings(): Promise<void> {
+		this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
+	}
+
+	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 	}
 }
 
-/** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
+class RecallQuizSettingTab extends PluginSettingTab {
+	constructor(
+		app: App,
+		private plugin: RecallQuizPlugin
+	) {
+		super(app, plugin);
 	}
 
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
+	display(): void {
+		const { containerEl } = this;
+		containerEl.empty();
+
+		new Setting(containerEl)
+			.setName("Cards folder")
+			.setDesc("New cards are saved here.")
+			.addText((t) =>
+				t
+					.setPlaceholder(DEFAULT_SETTINGS.folder)
+					.setValue(this.plugin.settings.folder)
+					.onChange(async (v) => {
+						this.plugin.settings.folder = v.trim() || DEFAULT_SETTINGS.folder;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("Creator name")
+			.setDesc("Stored on each card you create.")
+			.addText((t) =>
+				t.setValue(this.plugin.settings.creator).onChange(async (v) => {
+					this.plugin.settings.creator = v.trim();
+					await this.plugin.saveSettings();
+				})
+			);
 	}
 }
