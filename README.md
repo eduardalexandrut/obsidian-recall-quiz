@@ -1,108 +1,100 @@
-# Obsidian Sample Plugin
-
-This is a sample plugin for Obsidian (https://obsidian.md).
-
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
-
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
-
-## First time developing plugins?
-
-Quick starting guide for new plugin devs:
-
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
-
-## Releasing new releases
-
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
-
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+# Recall Quiz
+ 
+An [Obsidian](https://obsidian.md) plugin for active-recall practice. Write question cards as ordinary notes, quiz yourself, and keep everything as plain files in your vault.
+ 
+> **Status:** early development. The card format and styling are the first milestone; the features below are the planned scope, not what works today.
+ 
+## Goals
+ 
+- **Cards are notes.** Each card is a markdown file with frontmatter, stored in a `questions/` folder.
+- **Offline and free.** No account, no telemetry, no paid API. The only network use planned is a one-time, opt-in model download.
+- **Plain files.** Uninstalling the plugin leaves readable notes. Answer history is kept separately as append-only JSONL, one file per card, so it is safe with Obsidian Sync, iCloud, Syncthing and git.
+## Planned features
+ 
+- Multiple-choice and open-ended cards
+- Collections and quizzes, with shuffle
+- Local scoring of open-ended answers (embedding similarity, no AI provider)
+- Voice answers, transcribed locally (desktop)
+- Struggle quiz for your weakest cards
+- Answer history on each card
+- Calendar view and flexible scheduling (off, fixed schedule, later Leitner and FSRS)
+## Card format (draft)
+ 
+```markdown
+---
+id: 3f9c2a1e
+type: multiple-choice
+created: 2026-12-02
+creator: Eduard
+topics: [complexity, binary-search]
+question: What is the time complexity of binary search?
+options:
+  a: O(n)
+  b: O(log n)
+  c: O(n log n)
+correct: b
+explanation: Each comparison halves the remaining search range.
+cssclasses: [recall-card]
+---
 ```
-
-If you have multiple URLs, you can also do:
-
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+ 
+The `cssclasses` entry lets the card style itself in reading view. All plugin CSS lives in `styles.css`, uses Obsidian's theme variables so it works in light and dark themes, and prefixes classes with `rq-`.
+ 
+## Installation
+ 
+Not yet in the community plugin list.
+ 
+**Manual:** download `main.js`, `manifest.json` and `styles.css` from the latest [release](../../releases) and put them in `<your vault>/.obsidian/plugins/recall-quiz/`. Then enable the plugin under **Settings → Community plugins**.
+ 
+**BRAT:** install the [BRAT](https://github.com/TfTHacker/obsidian42-brat) plugin and add this repository.
+ 
+## Development
+ 
+Requirements: Node.js 20 or newer.
+ 
+```bash
+# Clone into a TEST vault's plugin folder, not your real vault
+cd <test vault>/.obsidian/plugins
+git clone https://github.com/eduardalexandrut/obsidian-recall-quiz.git recall-quiz
+cd recall-quiz
+ 
+npm install
+npm run dev      # watch mode, rebuilds main.js on change
+npm run build    # type check and production build
 ```
-
-## API Documentation
-
-See https://docs.obsidian.md
-
-## Contributing to this sample plugin
-
-Only collaborators can open pull requests in this repository. To propose a change:
-
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
-
-If you created your plugin from this template, remove this section from your README.
+ 
+Enable the plugin in the test vault. The [Hot Reload](https://github.com/pjeby/hot-reload) plugin reloads it after each rebuild.
+ 
+### Project layout
+ 
+```
+src/
+  core/    card types, frontmatter parse/serialize, validation (no Obsidian imports)
+  vault/   reads and writes the questions/ folder
+  ui/      card modal and card view
+styles.css
+tests/     unit tests that run without Obsidian
+```
+ 
+Keeping `core/` free of `obsidian` imports lets scoring, scheduling and history logic be tested on their own.
+ 
+## CI and releases
+ 
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| `ci.yml` | push to `main`, any pull request | install, lint, test, type check, build |
+| `release.yml` | push of a version tag like `0.1.0` | verifies the tag matches `manifest.json`, builds, publishes a GitHub release with `main.js`, `manifest.json`, `styles.css` |
+ 
+To cut a release:
+ 
+```bash
+npm version patch        # or minor / major: bumps package.json, manifest.json, versions.json
+git push --follow-tags
+```
+ 
+The tag must have no `v` prefix. The template's `.npmrc` sets `tag-version-prefix=""` for this; keep it.
+ 
+## License
+ 
+Choose a license before publishing (the template defaults to 0BSD).
+ 
